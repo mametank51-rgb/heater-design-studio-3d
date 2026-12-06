@@ -1,0 +1,2696 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEATER DESIGN STUDIO 3D — 抵抗加熱ヒーター単体の設計・伝熱シミュレーター</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-soft: #64748b;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --emerald: #059669;
+    --emerald-bg: #ecfdf5;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+    --font: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-bottom: 1px solid #334155;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #f97316, #dc2626);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+    letter-spacing: -0.03em;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  .topbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: #1e293b;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: #2563eb;
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  }
+  .power-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(249, 115, 22, 0.18);
+    color: #fdba74;
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    white-space: nowrap;
+  }
+  .hdr-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .hdr-btn:hover { background: #334155; color: #fff; }
+
+  /* Main Layout */
+  .app-shell {
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 12px 14px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 356px;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card-pad { padding: 12px 14px; }
+
+  /* Prediction Banner */
+  .predict-card {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #fff;
+    border: 1px solid #334155;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .predict-card.hidden { display: none; }
+  .predict-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .predict-badge {
+    display: inline-block;
+    background: #f97316;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+  }
+  .predict-q {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .predict-sub {
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+  .predict-choices {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .predict-btn {
+    flex: 1 1 180px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+  }
+  .predict-btn:hover {
+    background: rgba(37, 99, 235, 0.35);
+    border-color: #60a5fa;
+  }
+  .predict-skip {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    font-family: inherit;
+  }
+  .predict-skip:hover { color: #fff; }
+
+  .feedback-bar {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .feedback-bar.hidden { display: none; }
+  .feedback-close {
+    background: transparent;
+    border: none;
+    color: #1e40af;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+
+  /* Error banner */
+  .error-banner {
+    background: var(--red-bg);
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .error-banner.hidden { display: none; }
+
+  /* 3D / 2D Stage */
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .stage-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .render-badge {
+    font-size: 11px;
+    white-space: nowrap;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+  }
+  .mobile-ab-tabs {
+    display: none;
+    gap: 6px;
+  }
+  .ab-tab {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ab-tab.active-a { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .ab-tab.active-b { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+  .legend-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .legend-bar {
+    width: 150px;
+    height: 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(15,23,42,0.18);
+    background: linear-gradient(90deg, #1b0c41 0%, #57106e 22%, #a52c60 44%, #e55c30 68%, #fb9f06 85%, #fcffa4 100%);
+  }
+  .legend-bar.geom {
+    background: linear-gradient(90deg, #64748b 0%, #94a3b8 50%, #cbd5e1 100%);
+  }
+  .legend-val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .viewports-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+  .vp-box {
+    position: relative;
+    background: #0b1120;
+    height: 290px;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+  .vp-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .vp-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .vp-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.84);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .dot-a { width: 9px; height: 9px; border-radius: 50%; background: #3b82f6; }
+  .dot-b { width: 9px; height: 9px; border-radius: 50%; background: #f97316; }
+
+  .vp-stat {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.84);
+    color: #f8fafc;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    border: 1px solid rgba(255,255,255,0.14);
+    text-align: right;
+  }
+  .vp-stat strong { color: #fde047; font-size: 12.5px; }
+  .vp-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    font-size: 10.5px;
+    color: rgba(203, 213, 225, 0.85);
+    background: rgba(15, 23, 42, 0.65);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  .stage-footer {
+    padding: 7px 14px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-soft);
+  }
+
+  /* Mobile quick slider */
+  .mobile-hero-slider {
+    display: none;
+    padding: 12px 14px;
+    background: #fff7ed;
+    border: 1.5px solid #fdba74;
+    border-radius: var(--radius);
+  }
+
+  /* 3-Step Causal Explanation */
+  .causal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .causal-step {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .causal-step-num {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+  }
+  .causal-step p {
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  /* KPI Comparison Table */
+  .kpi-table-wrap {
+    overflow-x: auto;
+  }
+  table.kpi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.kpi-table th, table.kpi-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+  table.kpi-table th:first-child, table.kpi-table td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  table.kpi-table th {
+    background: var(--surface-2);
+    font-weight: 700;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .val-mono { font-family: var(--mono); font-weight: 700; color: var(--text); }
+  .col-a { color: var(--blue); }
+  .col-b { color: var(--orange); }
+  .diff-pos { color: #dc2626; font-family: var(--mono); font-weight: 700; }
+  .diff-neg { color: #2563eb; font-family: var(--mono); font-weight: 700; }
+  .diff-zero { color: var(--text-soft); font-family: var(--mono); }
+  .badge-fixed {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .badge-calc {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #475569;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Energy balance */
+  .balance-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .balance-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
+  .balance-title {
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .balance-bar {
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: #e2e8f0;
+    margin-bottom: 6px;
+  }
+  .b-cond { background: #3b82f6; }
+  .b-conv { background: #10b981; }
+  .b-rad  { background: #f97316; }
+  .balance-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+
+  /* Charts */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .chart-card {
+    padding: 10px 12px;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .chart-title {
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .chart-box {
+    position: relative;
+    height: 200px;
+    width: 100%;
+  }
+  .chart-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Right Control Panel */
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hero-control {
+    background: #fff7ed;
+    border: 1.5px solid #fb923c;
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .hero-control-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #c2410c;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+
+  .panel-section {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sec-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .field-label {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .field-val {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--text);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--blue);
+    cursor: pointer;
+    height: 6px;
+  }
+  .hero-range { accent-color: var(--orange) !important; }
+  select, input[type="number"] {
+    font-family: inherit;
+    font-size: 12.5px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--text);
+    width: 100%;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+  .btn-sm {
+    flex: 1;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { background: #e2e8f0; }
+  .btn-sm.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .btn-sm.active-a { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-sm.active-b { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .note-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 3px solid #64748b;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  details summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "＋"; color: var(--text-soft); font-size: 14px; }
+  details[open] summary::after { content: "－"; }
+  .details-body {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Mobile Bottom Sheet Trigger & Overlay */
+  .sheet-fab {
+    display: none;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 50;
+    background: var(--navy);
+    color: #fff;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .sheet-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 55;
+  }
+  .sheet-backdrop.open { display: block; }
+  .sheet-header {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  /* Responsive */
+  @media (max-width: 1040px) {
+    .app-shell {
+      grid-template-columns: minmax(0, 1fr) 315px;
+    }
+  }
+  @media (max-width: 899px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+      padding: 10px 10px 76px;
+    }
+    .mobile-ab-tabs { display: flex; }
+    .viewports-grid { grid-template-columns: 1fr; }
+    .vp-box { height: 270px; }
+    .vp-box.mobile-hidden { display: none; }
+    .mobile-hero-slider { display: block; }
+    .causal-grid { grid-template-columns: 1fr; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .balance-grid { grid-template-columns: 1fr; }
+    .sheet-fab { display: flex; }
+    .side-col {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 82vh;
+      background: var(--bg);
+      z-index: 60;
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.25);
+      overflow-y: auto;
+      padding: 0 12px 24px;
+      transform: translateY(105%);
+      transition: transform 0.25s ease;
+    }
+    .side-col.open { transform: translateY(0); }
+    .sheet-header { display: flex; margin: 0 -12px 10px; }
+    .desktop-only-hero { display: none; }
+  }
+
+  /* Preview screenshot mode (?preview=1) for crisp 16:9 note image */
+  body.preview-mode {
+    background: #f1f5f9;
+  }
+  body.preview-mode .app-shell {
+    max-width: 1560px;
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  body.preview-mode .vp-box {
+    height: 280px;
+  }
+  body.preview-mode .chart-box {
+    height: 185px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">HD</div>
+    <div>
+      <div class="brand-title">HEATER DESIGN STUDIO 3D</div>
+      <div class="brand-sub">抵抗加熱ヒーター単体の設計・1D定常伝熱シミュレーター</div>
+    </div>
+  </div>
+  <div class="topbar-controls">
+    <div class="seg-group" role="tablist" aria-label="表示モード">
+      <button type="button" class="seg-btn active" data-view="geom" id="btnViewGeom">形状</button>
+      <button type="button" class="seg-btn" data-view="heat" id="btnViewHeat">発熱 (W/m)</button>
+      <button type="button" class="seg-btn" data-view="temp" id="btnViewTemp">温度 (℃)</button>
+    </div>
+    <div class="power-pill" id="headerPowerPill">定電流 120 A 固定</div>
+    <button type="button" class="hdr-btn" id="btnToggleRenderer" title="3D (WebGL) と 2D 表示を切替">3D表示中</button>
+    <button type="button" class="hdr-btn" id="btnReset">リセット</button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- Main Visual & Results Column -->
+  <main class="main-col">
+
+    <!-- First-experience Prediction Card -->
+    <section class="predict-card" id="predictCard" aria-label="最初の予想">
+      <div class="predict-head">
+        <div>
+          <span class="predict-badge">30秒で体験</span>
+          <span class="predict-q">ヒーターの真ん中だけ細くしたら、そこが一番熱くなる？</span>
+        </div>
+        <button type="button" class="predict-skip" id="btnSkipPredict">予想せず分布を表示</button>
+      </div>
+      <p class="predict-sub">
+        A（幅一定 40 mm）と B（中央だけ 20 mm にくびれ）は、長さ・板厚・材質・電流（120 A）・放熱条件がすべて同じです。<strong>「どこが一番発熱する？」</strong>を予想して選んでみてください。
+      </p>
+      <div class="predict-choices">
+        <button type="button" class="predict-btn" data-guess="center">① Bの中央（細い部分）が一番発熱</button>
+        <button type="button" class="predict-btn" data-guess="ends">② 広い端部（端子付近）が一番発熱</button>
+        <button type="button" class="predict-btn" data-guess="same">③ 同じ電流なのでAとBは変わらない</button>
+      </div>
+    </section>
+
+    <!-- Feedback after prediction -->
+    <div class="feedback-bar hidden" id="feedbackBar">
+      <div id="feedbackText"></div>
+      <button type="button" class="feedback-close" id="btnCloseFeedback" aria-label="閉じる">×</button>
+    </div>
+
+    <!-- Solver Error Banner -->
+    <div class="error-banner hidden" id="errorBanner" role="alert"></div>
+
+    <!-- 3D / 2D Comparison Stage -->
+    <section class="card">
+      <div class="stage-header">
+        <div class="stage-title">
+          <span id="stageTitleText">ヒーターA / B 3D形状比較</span>
+          <span class="render-badge" id="renderModeBadge">WebGL 3D</span>
+        </div>
+        <div class="mobile-ab-tabs">
+          <button type="button" class="ab-tab active-a" id="tabMobileA">ヒーターA（一定幅）</button>
+          <button type="button" class="ab-tab" id="tabMobileB">ヒーターB（中央くびれ）</button>
+        </div>
+        <div class="legend-wrap" id="legendWrap">
+          <span id="legendLabel">スケール</span>
+          <span class="legend-val" id="legendMin">—</span>
+          <div class="legend-bar geom" id="legendBar"></div>
+          <span class="legend-val" id="legendMax">—</span>
+        </div>
+      </div>
+
+      <div class="viewports-grid">
+        <div class="vp-box" id="vpBoxA">
+          <canvas class="vp-canvas" id="canvas3dA"></canvas>
+          <canvas class="vp-canvas vp-overlay" id="overlayA"></canvas>
+          <div class="vp-tag"><span class="dot-a"></span><span id="tagLabelA">A：一定幅</span></div>
+          <div class="vp-stat" id="statA">—</div>
+          <div class="vp-hint">ドラッグ回転 / ホイール拡大（A・B同期）</div>
+        </div>
+        <div class="vp-box mobile-hidden" id="vpBoxB">
+          <canvas class="vp-canvas" id="canvas3dB"></canvas>
+          <canvas class="vp-canvas vp-overlay" id="overlayB"></canvas>
+          <div class="vp-tag"><span class="dot-b"></span><span id="tagLabelB">B：中央くびれ</span></div>
+          <div class="vp-stat" id="statB">—</div>
+          <div class="vp-hint">左右は金属端子（固定温度境界）</div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <span>※ 3D表示は長さ方向1D定常計算の結果を可視化したものであり、3D解析を行ったものではありません。</span>
+        <span id="syncCameraNote">カメラ範囲・カラー凡例はA/B共通</span>
+      </div>
+    </section>
+
+    <!-- Mobile Quick Slider (Hero Control) -->
+    <section class="mobile-hero-slider" aria-label="Bの中央幅クイック操作">
+      <div class="hero-control-label">まずここを動かす（ヒーターBの中央幅）</div>
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">B 中央幅</span>
+          <span class="field-val" id="mobileHeroVal">20 mm</span>
+        </div>
+        <input type="range" class="hero-range" id="mobileHeroSlider" min="8" max="60" step="1" value="20">
+      </div>
+    </section>
+
+    <!-- 3-Step Causal Explanation -->
+    <section class="card card-pad">
+      <div class="causal-grid">
+        <div class="causal-step">
+          <div class="causal-step-num">STEP 1｜寸法・断面積</div>
+          <p id="causal1">—</p>
+        </div>
+        <div class="causal-step">
+          <div class="causal-step-num">STEP 2｜電気抵抗と局所発熱</div>
+          <p id="causal2">—</p>
+        </div>
+        <div class="causal-step">
+          <div class="causal-step-num">STEP 3｜放熱と温度分布</div>
+          <p id="causal3">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Axial Distribution Graphs -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <div class="chart-head">
+          <span class="chart-title">長さ方向の温度分布 T(x) [℃]</span>
+          <div class="chart-legend">
+            <span><span class="swatch" style="background:#2563eb"></span>A</span>
+            <span><span class="swatch" style="background:#ea580c"></span>B</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas class="chart-canvas" id="chartTemp"></canvas>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <div class="chart-head">
+          <span class="chart-title">単位長さあたりの発熱 q'(x) [W/m]</span>
+          <div class="chart-legend">
+            <span><span class="swatch" style="background:#2563eb"></span>A</span>
+            <span><span class="swatch" style="background:#ea580c"></span>B</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas class="chart-canvas" id="chartHeat"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI & Heat Balance Table -->
+    <section class="card card-pad">
+      <div class="sec-title" style="margin-bottom:8px;">
+        <span>計算結果の比較（A / B 同一スケール）</span>
+        <span style="font-size:11px;font-weight:600;color:var(--text-soft)" id="gridInfoLabel">1D分割数 N=100</span>
+      </div>
+      <div class="kpi-table-wrap">
+        <table class="kpi-table">
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th class="col-a">ヒーターA</th>
+              <th class="col-b">ヒーターB</th>
+              <th>差 (B − A)</th>
+            </tr>
+          </thead>
+          <tbody id="kpiTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="balance-grid" id="balanceGrid">
+        <div class="balance-box">
+          <div class="balance-title">
+            <span class="col-a">A 熱収支（発熱 vs 放熱）</span>
+            <span class="val-mono" id="balErrA">誤差 0.000 W</span>
+          </div>
+          <div class="balance-bar" id="balBarA"></div>
+          <div class="balance-items" id="balItemsA"></div>
+        </div>
+        <div class="balance-box">
+          <div class="balance-title">
+            <span class="col-b">B 熱収支（発熱 vs 放熱）</span>
+            <span class="val-mono" id="balErrB">誤差 0.000 W</span>
+          </div>
+          <div class="balance-bar" id="balBarB"></div>
+          <div class="balance-items" id="balItemsB"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Right Control Sidebar (Desktop) / Bottom Sheet (Mobile) -->
+  <aside class="side-col" id="controlSheet" aria-label="設計・条件パネル">
+    <div class="sheet-header">
+      <strong style="font-size:14px;">設計・条件パネル</strong>
+      <button type="button" class="hdr-btn" id="btnCloseSheet" style="background:#0f172a;">閉じる</button>
+    </div>
+
+    <!-- Hero Control (Desktop) -->
+    <div class="hero-control desktop-only-hero">
+      <div class="hero-control-label">まずここを動かす（ヒーターB）</div>
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label" style="color:#9a3412;">B の中央幅</span>
+          <span class="field-val" id="heroMidVal" style="color:#c2410c;">20 mm</span>
+        </div>
+        <input type="range" class="hero-range" id="heroMidSlider" min="8" max="60" step="1" value="20">
+      </div>
+      <div style="font-size:11px;color:#9a3412;margin-top:4px;">
+        細くすると断面積が減り、局所発熱と温度分布が変わります。
+      </div>
+    </div>
+
+    <!-- Power Supply -->
+    <section class="card panel-section">
+      <div class="sec-title">
+        <span>電源条件</span>
+        <span style="font-size:11px;font-weight:600;color:var(--blue);" id="powerFixedNote">電流を固定</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-sm active" id="btnModeCC">定電流 (A固定)</button>
+        <button type="button" class="btn-sm" id="btnModeCV">定電圧 (V固定)</button>
+      </div>
+      <div class="field" id="fieldCurrent">
+        <div class="field-row">
+          <span class="field-label">設定電流 I <span class="badge-fixed">固定値</span></span>
+          <span class="field-val" id="valCurrent">120 A</span>
+        </div>
+        <input type="range" id="inpCurrent" min="0" max="250" step="5" value="120">
+      </div>
+      <div class="field" id="fieldVoltage" style="display:none;">
+        <div class="field-row">
+          <span class="field-label">設定電圧 V <span class="badge-fixed">固定値</span></span>
+          <span class="field-val" id="valVoltage">4.50 V</span>
+        </div>
+        <input type="range" id="inpVoltage" min="0" max="15" step="0.1" value="4.5">
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);background:var(--surface-2);padding:7px 9px;border-radius:7px;border:1px solid var(--border);" id="powerCalcSummary">
+        計算結果：A = 4.50 V / B = 5.44 V
+      </div>
+    </section>
+
+    <!-- Heater Geometry -->
+    <section class="card panel-section">
+      <div class="sec-title">
+        <span>形状・寸法の編集</span>
+        <button type="button" class="btn-sm" id="btnMatchAB" style="flex:0 0 auto;padding:3px 8px;font-size:11px;">A/B同一にする</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn-sm" id="btnEditA">ヒーターAを編集</button>
+        <button type="button" class="btn-sm active-b" id="btnEditB">ヒーターBを編集</button>
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">形状タイプ</span>
+        </div>
+        <select id="inpShape">
+          <option value="uniform">一定幅</option>
+          <option value="neck" selected>中央くびれ</option>
+          <option value="taper">片側テーパー</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">全長 L</span>
+          <span class="field-val" id="valLength">300 mm</span>
+        </div>
+        <input type="range" id="inpLength" min="100" max="600" step="10" value="300">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">板厚 t</span>
+          <span class="field-val" id="valThick">4.0 mm</span>
+        </div>
+        <input type="range" id="inpThick" min="1.0" max="12.0" step="0.5" value="4.0">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label" id="lblEndWidth">端部幅</span>
+          <span class="field-val" id="valEndWidth">40 mm</span>
+        </div>
+        <input type="range" id="inpEndWidth" min="10" max="80" step="1" value="40">
+      </div>
+
+      <div class="field" id="fieldMidWidth">
+        <div class="field-row">
+          <span class="field-label" id="lblMidWidth">中央幅</span>
+          <span class="field-val" id="valMidWidth">20 mm</span>
+        </div>
+        <input type="range" id="inpMidWidth" min="8" max="60" step="1" value="20">
+      </div>
+
+      <div class="field" id="fieldNeckLen">
+        <div class="field-row">
+          <span class="field-label">くびれ区間の長さ</span>
+          <span class="field-val" id="valNeckLen">120 mm</span>
+        </div>
+        <input type="range" id="inpNeckLen" min="20" max="260" step="10" value="120">
+      </div>
+    </section>
+
+    <!-- Cooling Conditions -->
+    <section class="card panel-section">
+      <div class="sec-title">
+        <span>放熱条件</span>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">周囲温度 T_amb</span>
+          <span class="field-val" id="valTamb">25 ℃</span>
+        </div>
+        <input type="range" id="inpTamb" min="0" max="300" step="5" value="25">
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">両端の温度 T_end</span>
+          <span class="field-val" id="valTend">60 ℃</span>
+        </div>
+        <input type="range" id="inpTend" min="0" max="300" step="5" value="60">
+        <span style="font-size:10.5px;color:var(--text-soft);">※ 端部は指定温度に固定した簡略条件です</span>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <span class="field-label">対流熱伝達率 h</span>
+          <span class="field-val" id="valHconv">15 W/(m²·K)</span>
+        </div>
+        <input type="range" id="inpHconv" min="0" max="100" step="1" value="15">
+      </div>
+      <label class="toggle-row" style="cursor:pointer;">
+        <span>周囲への放射を含める</span>
+        <input type="checkbox" id="inpRadOn" checked style="width:16px;height:16px;accent-color:var(--orange);">
+      </label>
+    </section>
+
+    <!-- Detailed Material & Grid Settings -->
+    <section class="card panel-section">
+      <details id="detailsAdvanced">
+        <summary>詳細設定（材質・物性値・分割数）</summary>
+        <div class="details-body">
+          <div class="field">
+            <span class="field-label">材質プリセット</span>
+            <select id="inpMaterial">
+              <option value="fictionalA" selected>架空の抵抗材A（教材用・非実在）</option>
+              <option value="custom">カスタム</option>
+            </select>
+            <span style="font-size:10.5px;color:var(--text-soft);">※ 架空プリセットは実在材の推奨値ではありません</span>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <span class="field-label">抵抗率 ρ [μΩ·m]</span>
+              <input type="number" id="inpRho" min="0.1" max="500" step="0.5" value="20.0">
+            </div>
+            <div class="field">
+              <span class="field-label">熱伝導率 k [W/m·K]</span>
+              <input type="number" id="inpK" min="0.5" max="400" step="1" value="25.0">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <span class="field-label">放射率 ε [0〜1]</span>
+              <input type="number" id="inpEps" min="0" max="1" step="0.05" value="0.75">
+            </div>
+            <div class="field">
+              <span class="field-label">1D分割数 N</span>
+              <select id="inpGridN">
+                <option value="50">50</option>
+                <option value="100" selected>100</option>
+                <option value="200">200</option>
+                <option value="400">400</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Model Assumptions & Limitations -->
+    <section class="note-box">
+      <strong>モデルの前提と制約（教材用）</strong><br>
+      長さ方向1Dの定常計算（物性は温度によらず一定、両端は固定温度）。端子の接触抵抗、局所的な電流集中、炉内の温度分布、部材間の放射、寿命や破損は評価しません。<strong>実機の設計・安全判定には使用できません。</strong>
+    </section>
+  </aside>
+</div>
+
+<!-- Mobile Bottom Sheet Controls -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<button type="button" class="sheet-fab" id="btnOpenSheet">
+  <span>設定・電源・寸法パネルを開く ▲</span>
+</button>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============================================================
+  // 1. CONSTANTS & INITIAL STATE (100% Fictional Educational Data)
+  // ============================================================
+  const SIGMA = 5.670374419e-8; // Stefan-Boltzmann [W/(m^2*K^4)]
+  const C_TO_K = 273.15;
+
+  const PRESETS = {
+    fictionalA: {
+      name: '架空の抵抗材A',
+      rho_uOhm_m: 20.0, // 2.0e-5 Ohm*m
+      k: 25.0,          // W/(m*K)
+      eps: 0.75         // emissivity
+    }
+  };
+
+  function createDefaultState() {
+    return {
+      viewMode: 'geom',       // 'geom' | 'heat' | 'temp'
+      predicted: false,
+      rendererPref: 'auto',   // 'auto' | '2d'
+      webglAvailable: false,
+      mobileTab: 'A',         // 'A' | 'B'
+      editTarget: 'B',        // 'A' | 'B'
+      powerMode: 'CC',        // 'CC' | 'CV'
+      currentA: 120,          // A (fixed when CC)
+      voltageV: 4.5,          // V (fixed when CV)
+      cooling: {
+        tAmb: 25,             // C
+        tEnd: 60,             // C
+        hConv: 15,            // W/(m^2*K)
+        radOn: true
+      },
+      materialPreset: 'fictionalA',
+      material: {
+        rho_uOhm_m: 20.0,
+        k: 25.0,
+        eps: 0.75
+      },
+      gridN: 100,
+      heaters: {
+        A: {
+          shape: 'uniform',   // 'uniform' | 'neck' | 'taper'
+          lengthMm: 300,
+          thickMm: 4.0,
+          endWidthMm: 40,
+          midWidthMm: 40,
+          neckLenMm: 120
+        },
+        B: {
+          shape: 'neck',
+          lengthMm: 300,
+          thickMm: 4.0,
+          endWidthMm: 40,
+          midWidthMm: 20,
+          neckLenMm: 120
+        }
+      },
+      camera: {
+        yaw: 0.35,
+        pitch: 0.48,
+        zoom: 1.0
+      }
+    };
+  }
+
+  let state = createDefaultState();
+  let lastResults = { A: null, B: null };
+
+  // ============================================================
+  // 2. 1D STEADY-STATE ELECTRO-THERMAL SOLVER (FVM + Newton-Raphson)
+  // ============================================================
+  function widthAtMm(h, xMm) {
+    const L = h.lengthMm;
+    const wEnd = h.endWidthMm;
+    const wMid = h.midWidthMm;
+    if (h.shape === 'uniform') {
+      return wEnd;
+    }
+    if (h.shape === 'taper') {
+      const u = Math.max(0, Math.min(1, xMm / L));
+      return wEnd + (wMid - wEnd) * u;
+    }
+    // 'neck': central narrowed/widened region of length neckLenMm with smooth linear transition shoulders
+    const neckLen = Math.max(0, Math.min(L * 0.9, h.neckLenMm));
+    const halfNeck = neckLen * 0.5;
+    const dist = Math.abs(xMm - L * 0.5);
+    if (dist <= halfNeck) return wMid;
+    const rem = Math.max(0, L * 0.5 - halfNeck);
+    const trans = Math.min(15, rem * 0.35);
+    if (trans <= 1e-6 || dist >= halfNeck + trans) return wEnd;
+    const frac = (dist - halfNeck) / trans;
+    return wMid + (wEnd - wMid) * frac;
+  }
+
+  function solveTridiagonal(a, b, c, d) {
+    const n = b.length;
+    const cp = new Float64Array(n);
+    const dp = new Float64Array(n);
+    const x = new Float64Array(n);
+    if (Math.abs(b[0]) < 1e-18) return null;
+    cp[0] = c[0] / b[0];
+    dp[0] = d[0] / b[0];
+    for (let i = 1; i < n; i++) {
+      const denom = b[i] - a[i] * cp[i - 1];
+      if (Math.abs(denom) < 1e-18 || !isFinite(denom)) return null;
+      cp[i] = i < n - 1 ? c[i] / denom : 0;
+      dp[i] = (d[i] - a[i] * dp[i - 1]) / denom;
+    }
+    x[n - 1] = dp[n - 1];
+    for (let i = n - 2; i >= 0; i--) {
+      x[i] = dp[i] - cp[i] * x[i + 1];
+    }
+    return x;
+  }
+
+  function solveHeater1D(h, mat, cooling, powerMode, powerVal, N) {
+    const L = h.lengthMm * 1e-3;
+    const t = h.thickMm * 1e-3;
+    const rho = mat.rho_uOhm_m * 1e-6;
+    const k = mat.k;
+    const epsEff = cooling.radOn ? mat.eps : 0.0;
+    const hConv = cooling.hConv;
+    const TambK = cooling.tAmb + C_TO_K;
+    const TendK = cooling.tEnd + C_TO_K;
+
+    if (!(L > 0 && t > 0 && rho > 0 && k > 0 && N >= 10 && TambK > 1 && TendK > 1)) {
+      return { converged: false, reason: '入力パラメータが物理的に無効です（正の値を指定してください）。' };
+    }
+
+    const dx = L / N;
+    const xMm = new Float64Array(N);
+    const wMm = new Float64Array(N);
+    const A = new Float64Array(N);
+    const P = new Float64Array(N);
+    const dR = new Float64Array(N);
+
+    let Rtotal = 0;
+    for (let i = 0; i < N; i++) {
+      const xm = (i + 0.5) * (h.lengthMm / N);
+      const wm = widthAtMm(h, xm);
+      if (!(wm > 0)) {
+        return { converged: false, reason: '幅が0以下になる区間があります。' };
+      }
+      xMm[i] = xm;
+      wMm[i] = wm;
+      const w = wm * 1e-3;
+      A[i] = w * t;
+      P[i] = 2 * (w + t);
+      dR[i] = rho * dx / A[i];
+      Rtotal += dR[i];
+    }
+
+    if (!(Rtotal > 0) || !isFinite(Rtotal)) {
+      return { converged: false, reason: '総抵抗の計算に失敗しました。' };
+    }
+
+    let I, V;
+    if (powerMode === 'CC') {
+      I = Math.max(0, powerVal);
+      V = I * Rtotal;
+    } else {
+      V = Math.max(0, powerVal);
+      I = V / Rtotal;
+    }
+
+    const Qcell = new Float64Array(N);
+    const qPerM = new Float64Array(N);
+    let Qtotal = 0;
+    for (let i = 0; i < N; i++) {
+      Qcell[i] = I * I * dR[i];
+      qPerM[i] = Qcell[i] / dx;
+      Qtotal += Qcell[i];
+    }
+
+    // Face conductances G[0..N] (N+1 faces: 0 is left boundary, N is right boundary)
+    const G = new Float64Array(N + 1);
+    for (let f = 0; f <= N; f++) {
+      const xFaceMm = f * (h.lengthMm / N);
+      const wFace = widthAtMm(h, xFaceMm) * 1e-3;
+      const Aface = wFace * t;
+      const dist = (f === 0 || f === N) ? (dx * 0.5) : dx;
+      G[f] = k * Aface / dist;
+    }
+
+    // Initial guess for T (Kelvin)
+    const T = new Float64Array(N);
+    const Tinit = Math.max(TambK, TendK);
+    for (let i = 0; i < N; i++) T[i] = Tinit;
+
+    const aDiag = new Float64Array(N);
+    const bDiag = new Float64Array(N);
+    const cDiag = new Float64Array(N);
+    const rhs = new Float64Array(N);
+
+    const maxIter = 80;
+    let converged = false;
+    let iterUsed = 0;
+    const Tamb4 = TambK * TambK * TambK * TambK;
+
+    for (let iter = 1; iter <= maxIter; iter++) {
+      iterUsed = iter;
+      let maxRes = 0;
+      for (let i = 0; i < N; i++) {
+        const Ti = T[i];
+        const Tleft = i === 0 ? TendK : T[i - 1];
+        const Tright = i === N - 1 ? TendK : T[i + 1];
+        const gL = G[i];
+        const gR = G[i + 1];
+        const surf = P[i] * dx;
+        const hS = hConv * surf;
+        const radCoeff = epsEff * SIGMA * surf;
+        const Ti2 = Ti * Ti;
+        const Ti3 = Ti2 * Ti;
+        const Ti4 = Ti3 * Ti;
+
+        // Residual F_i = heat_out - heat_in = 0
+        const Fi = gL * (Ti - Tleft) + gR * (Ti - Tright)
+                 + hS * (Ti - TambK)
+                 + radCoeff * (Ti4 - Tamb4)
+                 - Qcell[i];
+
+        if (Math.abs(Fi) > maxRes) maxRes = Math.abs(Fi);
+
+        aDiag[i] = i === 0 ? 0 : -gL;
+        cDiag[i] = i === N - 1 ? 0 : -gR;
+        bDiag[i] = gL + gR + hS + 4 * radCoeff * Ti3;
+        rhs[i] = -Fi;
+      }
+
+      if (maxRes < 1e-9) {
+        converged = true;
+        break;
+      }
+
+      const dT = solveTridiagonal(aDiag, bDiag, cDiag, rhs);
+      if (!dT) {
+        return { converged: false, reason: '連立方程式の解法が特異になりました。' };
+      }
+
+      // Damped update to keep T > 1 K and prevent wild overshoot
+      let alpha = 1.0;
+      let maxStep = 0;
+      for (let i = 0; i < N; i++) {
+        if (!isFinite(dT[i])) {
+          return { converged: false, reason: '計算中に発散（NaN/Infinity）が発生しました。' };
+        }
+        if (Math.abs(dT[i]) > maxStep) maxStep = Math.abs(dT[i]);
+        if (T[i] + alpha * dT[i] < 50) {
+          alpha = Math.min(alpha, Math.max(0.05, (T[i] - 50) / (-dT[i]) * 0.8));
+        }
+      }
+      if (maxStep > 2000) {
+        alpha = Math.min(alpha, 2000 / maxStep);
+      }
+
+      let maxApplied = 0;
+      for (let i = 0; i < N; i++) {
+        const step = alpha * dT[i];
+        T[i] += step;
+        if (Math.abs(step) > maxApplied) maxApplied = Math.abs(step);
+        if (T[i] > 20000 || T[i] < 1) {
+          return { converged: false, reason: '温度が物理的妥当範囲（1 K 〜 20,000 K）を超えました。放熱条件または電源条件を見直してください。' };
+        }
+      }
+
+      if (maxApplied < 1e-7 && maxRes < 1e-6) {
+        converged = true;
+        break;
+      }
+    }
+
+    if (!converged) {
+      return { converged: false, reason: '反復計算が収束しませんでした（最大反復回数超過）。条件を見直してください。' };
+    }
+
+    // Compute temperatures in C, max temp, and exact heat balance
+    const Tc = new Float64Array(N);
+    let maxT = -Infinity, minT = Infinity, maxTIdx = 0;
+    let maxQ = -Infinity, minQ = Infinity, maxQIdx = 0;
+    let Qconv = 0, Qrad = 0;
+
+    for (let i = 0; i < N; i++) {
+      const tc = T[i] - C_TO_K;
+      Tc[i] = tc;
+      if (tc > maxT) { maxT = tc; maxTIdx = i; }
+      if (tc < minT) { minT = tc; }
+      if (qPerM[i] > maxQ) { maxQ = qPerM[i]; maxQIdx = i; }
+      if (qPerM[i] < minQ) { minQ = qPerM[i]; }
+      const surf = P[i] * dx;
+      Qconv += hConv * surf * (T[i] - TambK);
+      const Ti4 = T[i] * T[i] * T[i] * T[i];
+      Qrad += epsEff * SIGMA * surf * (Ti4 - Tamb4);
+    }
+
+    const QcondLeft = G[0] * (T[0] - TendK);
+    const QcondRight = G[N] * (T[N - 1] - TendK);
+    const QcondTotal = QcondLeft + QcondRight;
+    const QoutTotal = QcondTotal + Qconv + Qrad;
+    const Qerr = Qtotal - QoutTotal;
+
+    return {
+      converged: true,
+      iterations: iterUsed,
+      N,
+      xMm,
+      wMm,
+      Tc,
+      qPerM,
+      Rtotal,
+      I,
+      V,
+      Qtotal,
+      VI: V * I,
+      maxT,
+      minT,
+      maxTXMm: (() => {
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < N; i++) if (Math.abs(Tc[i] - maxT) <= 1e-5) { sum += xMm[i]; cnt++; }
+        return cnt > 0 ? sum / cnt : xMm[maxTIdx];
+      })(),
+      maxQ,
+      minQ,
+      maxQXMm: (() => {
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < N; i++) if (Math.abs(qPerM[i] - maxQ) <= 1e-5) { sum += xMm[i]; cnt++; }
+        return cnt > 0 ? sum / cnt : xMm[maxQIdx];
+      })(),
+      balance: {
+        Qgen: Qtotal,
+        QcondLeft,
+        QcondRight,
+        QcondTotal,
+        Qconv,
+        Qrad,
+        QoutTotal,
+        Qerr
+      }
+    };
+  }
+
+  // ============================================================
+  // 3. COLORMAP (Inferno-like Thermal Scale)
+  // ============================================================
+  const THERMAL_STOPS = [
+    [0.00, [27, 12, 65]],
+    [0.22, [87, 16, 110]],
+    [0.44, [165, 44, 96]],
+    [0.68, [229, 92, 48]],
+    [0.86, [251, 159, 6]],
+    [1.00, [252, 255, 164]]
+  ];
+
+  function sampleThermalRGB(t) {
+    const u = Math.max(0, Math.min(1, isFinite(t) ? t : 0));
+    for (let i = 0; i < THERMAL_STOPS.length - 1; i++) {
+      const [t0, c0] = THERMAL_STOPS[i];
+      const [t1, c1] = THERMAL_STOPS[i + 1];
+      if (u >= t0 && u <= t1) {
+        const f = (u - t0) / (t1 - t0);
+        return [
+          (c0[0] + (c1[0] - c0[0]) * f) / 255,
+          (c0[1] + (c1[1] - c0[1]) * f) / 255,
+          (c0[2] + (c1[2] - c0[2]) * f) / 255
+        ];
+      }
+    }
+    return [0.99, 1.0, 0.64];
+  }
+
+  function rgbToCss(rgb) {
+    return `rgb(${Math.round(rgb[0]*255)},${Math.round(rgb[1]*255)},${Math.round(rgb[2]*255)})`;
+  }
+
+  // ============================================================
+  // 4. ZERO-DEPENDENCY WEBGL 3D ENGINE + 2D CANVAS FALLBACK
+  // ============================================================
+  function mat4Identity() {
+    const m = new Float32Array(16);
+    m[0] = m[5] = m[10] = m[15] = 1;
+    return m;
+  }
+  function mat4Multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+  function mat4Perspective(fovyRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovyRad / 2);
+    const out = new Float32Array(16);
+    out[0] = f / aspect;
+    out[5] = f;
+    out[10] = (far + near) / (near - far);
+    out[11] = -1;
+    out[14] = (2 * far * near) / (near - far);
+    return out;
+  }
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    const out = mat4Identity();
+    out[0] = xx; out[4] = xy; out[8] = xz;
+    out[1] = yx; out[5] = yy; out[9] = yz;
+    out[2] = zx; out[6] = zy; out[10] = zz;
+    out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    return out;
+  }
+  function projectPoint(mvp, p, w, h) {
+    const x = mvp[0]*p[0] + mvp[4]*p[1] + mvp[8]*p[2] + mvp[12];
+    const y = mvp[1]*p[0] + mvp[5]*p[1] + mvp[9]*p[2] + mvp[13];
+    const z = mvp[2]*p[0] + mvp[6]*p[1] + mvp[10]*p[2] + mvp[14];
+    const cw = mvp[3]*p[0] + mvp[7]*p[1] + mvp[11]*p[2] + mvp[15];
+    if (Math.abs(cw) < 1e-6) return null;
+    return {
+      x: (x / cw * 0.5 + 0.5) * w,
+      y: (1 - (y / cw * 0.5 + 0.5)) * h,
+      z: z / cw
+    };
+  }
+
+  class HeaterViewport {
+    constructor(canvas, overlay) {
+      this.canvas = canvas;
+      this.overlay = overlay;
+      this.octx = overlay.getContext('2d');
+      this.gl = null;
+      this.prog = null;
+      this.vboPos = null;
+      this.vboNorm = null;
+      this.vboCol = null;
+      this.initWebGL();
+    }
+
+    initWebGL() {
+      try {
+        const gl = this.canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true })
+                || this.canvas.getContext('experimental-webgl', { antialias: true, preserveDrawingBuffer: true });
+        if (!gl) return;
+        const vsSrc = `
+          attribute vec3 aPos;
+          attribute vec3 aNorm;
+          attribute vec3 aCol;
+          uniform mat4 uMVP;
+          varying vec3 vCol;
+          varying vec3 vNorm;
+          void main() {
+            gl_Position = uMVP * vec4(aPos, 1.0);
+            vCol = aCol;
+            vNorm = aNorm;
+          }
+        `;
+        const fsSrc = `
+          precision mediump float;
+          varying vec3 vCol;
+          varying vec3 vNorm;
+          void main() {
+            vec3 n = normalize(vNorm);
+            vec3 l1 = normalize(vec3(0.45, 0.85, 0.55));
+            vec3 l2 = normalize(vec3(-0.6, 0.3, -0.5));
+            float diff1 = max(dot(n, l1), 0.0);
+            float diff2 = max(dot(n, l2), 0.0);
+            float shade = 0.42 + 0.48 * diff1 + 0.16 * diff2;
+            gl_FragColor = vec4(vCol * shade, 1.0);
+          }
+        `;
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          return s;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return;
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+        this.gl = gl;
+        this.prog = prog;
+        this.locPos = gl.getAttribLocation(prog, 'aPos');
+        this.locNorm = gl.getAttribLocation(prog, 'aNorm');
+        this.locCol = gl.getAttribLocation(prog, 'aCol');
+        this.locMVP = gl.getUniformLocation(prog, 'uMVP');
+        this.vboPos = gl.createBuffer();
+        this.vboNorm = gl.createBuffer();
+        this.vboCol = gl.createBuffer();
+      } catch (e) {
+        this.gl = null;
+      }
+    }
+
+    buildMesh(heater, res, viewMode, scaleMin, scaleMax, normScaleMm) {
+      const pos = [];
+      const norm = [];
+      const col = [];
+
+      const pushQuad = (p0, p1, p2, p3, n, c0, c1, c2, c3) => {
+        const verts = [p0, p1, p2, p0, p2, p3];
+        const cols = [c0, c1, c2, c0, c2, c3];
+        for (let i = 0; i < 6; i++) {
+          pos.push(verts[i][0], verts[i][1], verts[i][2]);
+          norm.push(n[0], n[1], n[2]);
+          col.push(cols[i][0], cols[i][1], cols[i][2]);
+        }
+      };
+
+      const pushBox = (x0, x1, y0, y1, z0, z1, c) => {
+        // top +y
+        pushQuad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0], [0,1,0], c,c,c,c);
+        // bottom -y
+        pushQuad([x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1], [0,-1,0], c,c,c,c);
+        // front +z
+        pushQuad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], [0,0,1], c,c,c,c);
+        // back -z
+        pushQuad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], [0,0,-1], c,c,c,c);
+        // left -x
+        pushQuad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], [-1,0,0], c,c,c,c);
+        // right +x
+        pushQuad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], [1,0,0], c,c,c,c);
+      };
+
+      // Normalize coordinates so max(L_A, L_B) fits cleanly in [-1, 1]
+      const S = 2.0 / normScaleMm;
+      const L = heater.lengthMm * S;
+      const th = Math.max(heater.thickMm * S * 2.2, 0.03); // visually legible plate thickness
+      const yTop = th * 0.5;
+      const yBot = -th * 0.5;
+
+      // Subtle dark base grid plane (reference stage)
+      const gY = yBot - 0.12;
+      const gC = [0.11, 0.16, 0.25];
+      pushQuad([-1.35, gY, -0.55], [-1.35, gY, 0.55], [1.35, gY, 0.55], [1.35, gY, -0.55], [0, 1, 0], gC, gC, gC, gC);
+
+      // Left & Right metallic terminal clamp blocks
+      const termLen = Math.min(0.18, Math.max(0.10, L * 0.085));
+      const wL = widthAtMm(heater, 0) * S * 0.5 + 0.035;
+      const wR = widthAtMm(heater, heater.lengthMm) * S * 0.5 + 0.035;
+      const termCol = [0.68, 0.74, 0.82];
+      const termBolt = [0.85, 0.65, 0.28];
+      pushBox(-L * 0.5 - termLen, -L * 0.5, yBot - 0.035, yTop + 0.045, -wL, wL, termCol);
+      pushBox(L * 0.5, L * 0.5 + termLen, yBot - 0.035, yTop + 0.045, -wR, wR, termCol);
+      // Terminal posts
+      pushBox(-L * 0.5 - termLen * 0.65, -L * 0.5 - termLen * 0.35, yTop + 0.045, yTop + 0.12, -0.03, 0.03, termBolt);
+      pushBox(L * 0.5 + termLen * 0.35, L * 0.5 + termLen * 0.65, yTop + 0.045, yTop + 0.12, -0.03, 0.03, termBolt);
+
+      // Heater plate segments
+      const segs = 60;
+      const getValColor = (xMmVal) => {
+        if (viewMode === 'geom' || !res || !res.converged) {
+          return [0.48, 0.54, 0.62];
+        }
+        const idx = Math.max(0, Math.min(res.N - 1, Math.floor((xMmVal / heater.lengthMm) * res.N)));
+        const val = viewMode === 'temp' ? res.Tc[idx] : res.qPerM[idx];
+        const span = Math.max(1e-6, scaleMax - scaleMin);
+        return sampleThermalRGB((val - scaleMin) / span);
+      };
+
+      for (let i = 0; i < segs; i++) {
+        const xm0 = (i / segs) * heater.lengthMm;
+        const xm1 = ((i + 1) / segs) * heater.lengthMm;
+        const x0 = -L * 0.5 + (xm0 / heater.lengthMm) * L;
+        const x1 = -L * 0.5 + (xm1 / heater.lengthMm) * L;
+        const z0 = widthAtMm(heater, xm0) * S * 0.5;
+        const z1 = widthAtMm(heater, xm1) * S * 0.5;
+        const c0 = getValColor(xm0);
+        const c1 = getValColor(xm1);
+
+        // Top face
+        pushQuad([x0, yTop, -z0], [x0, yTop, z0], [x1, yTop, z1], [x1, yTop, -z1], [0, 1, 0], c0, c0, c1, c1);
+        // Bottom face
+        pushQuad([x0, yBot, z0], [x0, yBot, -z0], [x1, yBot, -z1], [x1, yBot, z1], [0, -1, 0], c0, c0, c1, c1);
+        // Front side (+z)
+        const dz = z1 - z0, dxS = x1 - x0;
+        const nLen = Math.hypot(dxS, dz) || 1;
+        pushQuad([x0, yBot, z0], [x1, yBot, z1], [x1, yTop, z1], [x0, yTop, z0], [-dz/nLen, 0, dxS/nLen], c0, c1, c1, c0);
+        // Back side (-z)
+        pushQuad([x1, yBot, -z1], [x0, yBot, -z0], [x0, yTop, -z0], [x1, yTop, -z1], [-dz/nLen, 0, -dxS/nLen], c1, c0, c0, c1);
+      }
+
+      return {
+        positions: new Float32Array(pos),
+        normals: new Float32Array(norm),
+        colors: new Float32Array(col),
+        count: pos.length / 3,
+        L,
+        yTop,
+        S
+      };
+    }
+
+    render(heater, res, viewMode, scaleMin, scaleMax, normScaleMm, camera, useWebGL) {
+      const rect = this.canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(100, Math.round(rect.width));
+      const h = Math.max(100, Math.round(rect.height));
+      if (this.canvas.width !== w * dpr || this.canvas.height !== h * dpr) {
+        this.canvas.width = w * dpr;
+        this.canvas.height = h * dpr;
+      }
+      if (this.overlay.width !== w * dpr || this.overlay.height !== h * dpr) {
+        this.overlay.width = w * dpr;
+        this.overlay.height = h * dpr;
+      }
+
+      const octx = this.octx;
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      octx.clearRect(0, 0, w, h);
+
+      if (useWebGL && this.gl) {
+        this.renderWebGL(heater, res, viewMode, scaleMin, scaleMax, normScaleMm, camera, w, h, dpr);
+      } else {
+        this.render2DFallback(heater, res, viewMode, scaleMin, scaleMax, normScaleMm, w, h);
+      }
+    }
+
+    renderWebGL(heater, res, viewMode, scaleMin, scaleMax, normScaleMm, camera, w, h, dpr) {
+      const gl = this.gl;
+      gl.viewport(0, 0, w * dpr, h * dpr);
+      gl.clearColor(0.043, 0.067, 0.125, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+
+      const mesh = this.buildMesh(heater, res, viewMode, scaleMin, scaleMax, normScaleMm);
+      const aspect = w / h;
+      const dist = 2.65 / camera.zoom;
+      const eye = [
+        dist * Math.sin(camera.yaw) * Math.cos(camera.pitch),
+        dist * Math.sin(camera.pitch),
+        dist * Math.cos(camera.yaw) * Math.cos(camera.pitch)
+      ];
+      const proj = mat4Perspective(38 * Math.PI / 180, aspect, 0.05, 50);
+      const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+      const mvp = mat4Multiply(proj, view);
+
+      gl.useProgram(this.prog);
+      gl.uniformMatrix4fv(this.locMVP, false, mvp);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboPos);
+      gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(this.locPos);
+      gl.vertexAttribPointer(this.locPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboNorm);
+      gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(this.locNorm);
+      gl.vertexAttribPointer(this.locNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboCol);
+      gl.bufferData(gl.ARRAY_BUFFER, mesh.colors, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(this.locCol);
+      gl.vertexAttribPointer(this.locCol, 3, gl.FLOAT, false, 0, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+
+      // Draw 2D overlay labels (terminal badges & hotspot marker)
+      const octx = this.octx;
+      const leftPt = projectPoint(mvp, [-mesh.L * 0.5 - 0.1, mesh.yTop + 0.14, 0], w, h);
+      const rightPt = projectPoint(mvp, [mesh.L * 0.5 + 0.1, mesh.yTop + 0.14, 0], w, h);
+      octx.font = '600 10.5px system-ui, sans-serif';
+      octx.textAlign = 'center';
+      if (leftPt) {
+        octx.fillStyle = 'rgba(226,232,240,0.85)';
+        octx.fillText('左端子', leftPt.x, leftPt.y - 6);
+      }
+      if (rightPt) {
+        octx.fillStyle = 'rgba(226,232,240,0.85)';
+        octx.fillText('右端子', rightPt.x, rightPt.y - 6);
+      }
+
+      if (res && res.converged && viewMode !== 'geom') {
+        const hotXMm = viewMode === 'temp' ? res.maxTXMm : res.maxQXMm;
+        const hx = -mesh.L * 0.5 + (hotXMm / heater.lengthMm) * mesh.L;
+        const pBase = projectPoint(mvp, [hx, mesh.yTop + 0.01, 0], w, h);
+        const pTop = projectPoint(mvp, [hx, mesh.yTop + 0.28, 0], w, h);
+        if (pBase && pTop) {
+          this.drawHotspotPin(octx, pBase.x, pBase.y, pTop.x, pTop.y,
+            viewMode === 'temp'
+              ? `MAX ${res.maxT.toFixed(0)}℃ (${hotXMm.toFixed(0)}mm)`
+              : `MAX ${res.maxQ.toFixed(0)} W/m`
+          );
+        }
+      }
+    }
+
+    render2DFallback(heater, res, viewMode, scaleMin, scaleMax, normScaleMm, w, h) {
+      const octx = this.octx;
+      octx.fillStyle = '#0b1120';
+      octx.fillRect(0, 0, w, h);
+
+      // Subtle grid
+      octx.strokeStyle = 'rgba(148,163,184,0.12)';
+      octx.lineWidth = 1;
+      for (let gx = 30; gx < w; gx += 30) {
+        octx.beginPath(); octx.moveTo(gx, 0); octx.lineTo(gx, h); octx.stroke();
+      }
+      for (let gy = 30; gy < h; gy += 30) {
+        octx.beginPath(); octx.moveTo(0, gy); octx.lineTo(w, gy); octx.stroke();
+      }
+
+      const usableW = w * 0.72;
+      const pxPerMm = usableW / normScaleMm;
+      const drawL = heater.lengthMm * pxPerMm;
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+      const xStart = cx - drawL * 0.5;
+
+      // Terminals
+      const termW = 22;
+      const hL = widthAtMm(heater, 0) * pxPerMm * 1.4 + 14;
+      const hR = widthAtMm(heater, heater.lengthMm) * pxPerMm * 1.4 + 14;
+      octx.fillStyle = '#94a3b8';
+      octx.fillRect(xStart - termW, cy - hL * 0.5, termW, hL);
+      octx.fillRect(xStart + drawL, cy - hR * 0.5, termW, hR);
+      octx.strokeStyle = '#cbd5e1';
+      octx.strokeRect(xStart - termW, cy - hL * 0.5, termW, hL);
+      octx.strokeRect(xStart + drawL, cy - hR * 0.5, termW, hR);
+
+      // Segments
+      const segs = 80;
+      const span = Math.max(1e-6, scaleMax - scaleMin);
+      for (let i = 0; i < segs; i++) {
+        const xm0 = (i / segs) * heater.lengthMm;
+        const xm1 = ((i + 1) / segs) * heater.lengthMm;
+        const x0 = xStart + (xm0 / heater.lengthMm) * drawL;
+        const x1 = xStart + (xm1 / heater.lengthMm) * drawL;
+        const hw0 = widthAtMm(heater, xm0) * pxPerMm * 0.7;
+        const hw1 = widthAtMm(heater, xm1) * pxPerMm * 0.7;
+
+        let fill = '#64748b';
+        if (viewMode !== 'geom' && res && res.converged) {
+          const idx = Math.max(0, Math.min(res.N - 1, Math.floor(((xm0 + xm1) * 0.5 / heater.lengthMm) * res.N)));
+          const val = viewMode === 'temp' ? res.Tc[idx] : res.qPerM[idx];
+          fill = rgbToCss(sampleThermalRGB((val - scaleMin) / span));
+        }
+
+        octx.fillStyle = fill;
+        octx.beginPath();
+        octx.moveTo(x0, cy - hw0);
+        octx.lineTo(x1 + 0.5, cy - hw1);
+        octx.lineTo(x1 + 0.5, cy + hw1);
+        octx.lineTo(x0, cy + hw0);
+        octx.closePath();
+        octx.fill();
+      }
+
+      // Labels
+      octx.fillStyle = '#cbd5e1';
+      octx.font = '600 11px system-ui, sans-serif';
+      octx.textAlign = 'center';
+      octx.fillText('左端子', xStart - termW * 0.5, cy - hL * 0.5 - 8);
+      octx.fillText('右端子', xStart + drawL + termW * 0.5, cy - hR * 0.5 - 8);
+      octx.textAlign = 'right';
+      octx.fillStyle = 'rgba(203, 213, 225, 0.9)';
+      octx.fillText(`2D上面図 (L=${heater.lengthMm}mm, t=${heater.thickMm.toFixed(1)}mm)`, w - 10, h - 12);
+
+      if (res && res.converged && viewMode !== 'geom') {
+        const hotXMm = viewMode === 'temp' ? res.maxTXMm : res.maxQXMm;
+        const hx = xStart + (hotXMm / heater.lengthMm) * drawL;
+        const hw = widthAtMm(heater, hotXMm) * pxPerMm * 0.7;
+        this.drawHotspotPin(octx, hx, cy - hw, hx, Math.max(46, cy - hw - 36),
+          viewMode === 'temp'
+            ? `MAX ${res.maxT.toFixed(0)}℃ (${hotXMm.toFixed(0)}mm)`
+            : `MAX ${res.maxQ.toFixed(0)} W/m`
+        );
+      }
+    }
+
+    drawHotspotPin(ctx, bx, by, tx, ty, text) {
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = '700 11px ui-monospace, monospace';
+      const padX = 7;
+      const tw = ctx.measureText(text).width + padX * 2;
+      const rx = Math.max(8, Math.min(ctx.canvas.width / (Math.min(window.devicePixelRatio || 1, 2)) - tw - 8, tx - tw * 0.5));
+      const ry = Math.max(36, ty - 22);
+
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(rx, ry, tw, 20, 5) : ctx.rect(rx, ry, tw, 20);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, rx + padX, ry + 10);
+      ctx.restore();
+    }
+  }
+
+  // ============================================================
+  // 5. 2D AXIAL DISTRIBUTION CHARTS (Canvas, Zero Dependency)
+  // ============================================================
+  function drawAxialChart(canvas, resA, resB, field, unit) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(120, Math.round(rect.width));
+    const h = Math.max(120, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { top: 14, right: 16, bottom: 28, left: 48 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    if (!resA || !resB || !resA.converged || !resB.converged) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('有効な計算結果がありません', w * 0.5, h * 0.5);
+      return;
+    }
+
+    const maxX = Math.max(state.heaters.A.lengthMm, state.heaters.B.lengthMm);
+    const arrA = field === 'temp' ? resA.Tc : resA.qPerM;
+    const arrB = field === 'temp' ? resB.Tc : resB.qPerM;
+
+    let yMin = Infinity, yMax = -Infinity;
+    for (let i = 0; i < arrA.length; i++) {
+      if (arrA[i] < yMin) yMin = arrA[i];
+      if (arrA[i] > yMax) yMax = arrA[i];
+    }
+    for (let i = 0; i < arrB.length; i++) {
+      if (arrB[i] < yMin) yMin = arrB[i];
+      if (arrB[i] > yMax) yMax = arrB[i];
+    }
+    if (field === 'heat') yMin = 0;
+    else yMin = Math.min(yMin, state.cooling.tAmb, state.cooling.tEnd);
+
+    if (yMax - yMin < 1) {
+      yMin = Math.max(0, yMin - 10);
+      yMax = yMax + 10;
+    } else {
+      yMax = yMax + (yMax - yMin) * 0.12;
+    }
+
+    const toX = xm => pad.left + (xm / maxX) * pw;
+    const toY = v => pad.top + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+    // Grid & Y labels
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.font = '500 10.5px ui-monospace, monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const yTicks = 4;
+    for (let i = 0; i <= yTicks; i++) {
+      const val = yMin + (i / yTicks) * (yMax - yMin);
+      const yy = toY(val);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yy);
+      ctx.lineTo(pad.left + pw, yy);
+      ctx.stroke();
+      ctx.fillText(val >= 1000 ? `${(val/1000).toFixed(1)}k` : val.toFixed(0), pad.left - 6, yy);
+    }
+
+    // X ticks
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const xTicks = 4;
+    for (let i = 0; i <= xTicks; i++) {
+      const xm = (i / xTicks) * maxX;
+      const xx = toX(xm);
+      ctx.beginPath();
+      ctx.moveTo(xx, pad.top);
+      ctx.lineTo(xx, pad.top + ph);
+      ctx.stroke();
+      ctx.fillText(`${xm.toFixed(0)}`, xx, pad.top + ph + 6);
+    }
+    ctx.fillText('長さ方向位置 x [mm]', pad.left + pw * 0.5, h - 11);
+
+    // Axis border
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(pad.left, pad.top, pw, ph);
+
+    const drawSeries = (res, arr, color, dashed) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      if (dashed) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      for (let i = 0; i < res.N; i++) {
+        const px = toX(res.xMm[i]);
+        const py = toY(arr[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Peak marker
+      const peakX = field === 'temp' ? res.maxTXMm : res.maxQXMm;
+      const peakY = field === 'temp' ? res.maxT : res.maxQ;
+      const px = toX(peakX);
+      const py = toY(peakY);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    };
+
+    drawSeries(resA, arrA, '#2563eb', false);
+    drawSeries(resB, arrB, '#ea580c', false);
+  }
+
+  // ============================================================
+  // 6. UI BINDING & STATE MANAGEMENT
+  // ============================================================
+  const $ = id => document.getElementById(id);
+
+  const vpA = new HeaterViewport($('canvas3dA'), $('overlayA'));
+  const vpB = new HeaterViewport($('canvas3dB'), $('overlayB'));
+  state.webglAvailable = !!(vpA.gl && vpB.gl);
+
+  // Synced camera drag & zoom on both viewports
+  function attachCameraInteraction(box) {
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    box.addEventListener('pointerdown', e => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      try { box.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    box.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.camera.yaw -= dx * 0.008;
+      state.camera.pitch = Math.max(-1.25, Math.min(1.45, state.camera.pitch + dy * 0.008));
+      renderVisualsOnly();
+    });
+    const end = () => { dragging = false; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    box.addEventListener('wheel', e => {
+      e.preventDefault();
+      state.camera.zoom = Math.max(0.55, Math.min(2.2, state.camera.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+      renderVisualsOnly();
+    }, { passive: false });
+  }
+  attachCameraInteraction($('vpBoxA'));
+  attachCameraInteraction($('vpBoxB'));
+
+  function shapeLabel(s) {
+    if (s === 'uniform') return '一定幅';
+    if (s === 'neck') return '中央くびれ';
+    return '片側テーパー';
+  }
+
+  function syncControlsFromState() {
+    // View mode buttons
+    ['geom', 'heat', 'temp'].forEach(v => {
+      const btn = v === 'geom' ? $('btnViewGeom') : v === 'heat' ? $('btnViewHeat') : $('btnViewTemp');
+      btn.classList.toggle('active', state.viewMode === v);
+    });
+
+    // Renderer toggle
+    const using3D = state.webglAvailable && state.rendererPref !== '2d';
+    $('btnToggleRenderer').textContent = using3D ? '3D表示中' : '2D表示中';
+    $('renderModeBadge').textContent = using3D ? 'WebGL 3D' : (state.webglAvailable ? '2D切替中' : '2Dフォールバック');
+
+    // Hero B center width sliders
+    const bMid = state.heaters.B.midWidthMm;
+    $('heroMidSlider').value = bMid;
+    $('heroMidVal').textContent = `${bMid} mm`;
+    $('mobileHeroSlider').value = bMid;
+    $('mobileHeroVal').textContent = `${bMid} mm`;
+
+    // Power controls
+    const isCC = state.powerMode === 'CC';
+    $('btnModeCC').classList.toggle('active', isCC);
+    $('btnModeCV').classList.toggle('active', !isCC);
+    $('fieldCurrent').style.display = isCC ? 'flex' : 'none';
+    $('fieldVoltage').style.display = isCC ? 'none' : 'flex';
+    $('powerFixedNote').textContent = isCC ? '電流を固定' : '電圧を固定';
+    $('headerPowerPill').textContent = isCC
+      ? `定電流 ${state.currentA.toFixed(0)} A 固定`
+      : `定電圧 ${state.voltageV.toFixed(2)} V 固定`;
+    $('inpCurrent').value = state.currentA;
+    $('valCurrent').textContent = `${state.currentA.toFixed(0)} A`;
+    $('inpVoltage').value = state.voltageV;
+    $('valVoltage').textContent = `${state.voltageV.toFixed(2)} V`;
+
+    // Target heater editor
+    const tgt = state.editTarget;
+    $('btnEditA').className = 'btn-sm' + (tgt === 'A' ? ' active-a' : '');
+    $('btnEditB').className = 'btn-sm' + (tgt === 'B' ? ' active-b' : '');
+    const h = state.heaters[tgt];
+    $('inpShape').value = h.shape;
+    $('inpLength').value = h.lengthMm;
+    $('valLength').textContent = `${h.lengthMm} mm`;
+    $('inpThick').value = h.thickMm;
+    $('valThick').textContent = `${h.thickMm.toFixed(1)} mm`;
+    $('inpEndWidth').value = h.endWidthMm;
+    $('valEndWidth').textContent = `${h.endWidthMm} mm`;
+    $('inpMidWidth').value = h.midWidthMm;
+    $('valMidWidth').textContent = `${h.midWidthMm} mm`;
+    $('inpNeckLen').max = Math.max(40, Math.round(h.lengthMm * 0.85));
+    if (h.neckLenMm > Number($('inpNeckLen').max)) h.neckLenMm = Number($('inpNeckLen').max);
+    $('inpNeckLen').value = h.neckLenMm;
+    $('valNeckLen').textContent = `${h.neckLenMm} mm`;
+
+    $('lblEndWidth').textContent = h.shape === 'taper' ? '左端の幅' : '端部幅';
+    $('lblMidWidth').textContent = h.shape === 'taper' ? '右端の幅' : '中央幅';
+    $('fieldMidWidth').style.display = h.shape === 'uniform' ? 'none' : 'flex';
+    $('fieldNeckLen').style.display = h.shape === 'neck' ? 'flex' : 'none';
+
+    // Cooling
+    $('inpTamb').value = state.cooling.tAmb;
+    $('valTamb').textContent = `${state.cooling.tAmb} ℃`;
+    $('inpTend').value = state.cooling.tEnd;
+    $('valTend').textContent = `${state.cooling.tEnd} ℃`;
+    $('inpHconv').value = state.cooling.hConv;
+    $('valHconv').textContent = `${state.cooling.hConv} W/(m²·K)`;
+    $('inpRadOn').checked = state.cooling.radOn;
+
+    // Material & Grid
+    $('inpMaterial').value = state.materialPreset;
+    const isCustom = state.materialPreset === 'custom';
+    $('inpRho').value = state.material.rho_uOhm_m;
+    $('inpK').value = state.material.k;
+    $('inpEps').value = state.material.eps;
+    $('inpRho').disabled = !isCustom;
+    $('inpK').disabled = !isCustom;
+    $('inpEps').disabled = !isCustom;
+    $('inpGridN').value = String(state.gridN);
+    $('gridInfoLabel').textContent = `1D分割数 N=${state.gridN}`;
+
+    // Mobile A/B tabs
+    $('tabMobileA').className = 'ab-tab' + (state.mobileTab === 'A' ? ' active-a' : '');
+    $('tabMobileB').className = 'ab-tab' + (state.mobileTab === 'B' ? ' active-b' : '');
+    $('vpBoxA').classList.toggle('mobile-hidden', state.mobileTab !== 'A');
+    $('vpBoxB').classList.toggle('mobile-hidden', state.mobileTab !== 'B');
+  }
+
+  function updateCausalAnnotations(resA, resB) {
+    const hA = state.heaters.A;
+    const hB = state.heaters.B;
+    const isCC = state.powerMode === 'CC';
+    const dRpct = resA.Rtotal > 0 ? ((resB.Rtotal - resA.Rtotal) / resA.Rtotal) * 100 : 0;
+    const dQ = resB.Qtotal - resA.Qtotal;
+    const dT = resB.maxT - resA.maxT;
+
+    // Step 1: Geometry
+    if (hB.shape === 'neck' && hB.midWidthMm < hB.endWidthMm) {
+      $('causal1').textContent = `Bの中央幅を ${hB.midWidthMm} mm（端部の ${Math.round(hB.midWidthMm / hB.endWidthMm * 100)}%）にすると、中央の断面積が小さくなり全抵抗が A より ${dRpct >= 0 ? '+' : ''}${dRpct.toFixed(1)}% 変化します。`;
+    } else if (hB.shape === 'taper') {
+      $('causal1').textContent = `Bは片側テーパー（左 ${hB.endWidthMm} mm → 右 ${hB.midWidthMm} mm）のため、細い側ほど断面積が小さくなり全抵抗が A 比 ${dRpct >= 0 ? '+' : ''}${dRpct.toFixed(1)}% になります。`;
+    } else {
+      $('causal1').textContent = `A（${shapeLabel(hA.shape)}）と B（${shapeLabel(hB.shape)}）の断面積分布から各区間の抵抗 ρΔx/A を求め、総抵抗は A=${resA.Rtotal.toFixed(4)} Ω、B=${resB.Rtotal.toFixed(4)} Ω です。`;
+    }
+
+    // Step 2: Resistance & Local Heat (strictly distinct explanations for CC vs CV!)
+    if (isCC) {
+      $('causal2').textContent = `【定電流 ${state.currentA.toFixed(0)} A 固定】電流が一定なので、細い区間ほど局所発熱 I²ρ/A が増え、Bの総発熱は A より ${dQ >= 0 ? '+' : ''}${dQ.toFixed(1)} W 変化します（電圧は ${resB.V.toFixed(2)} V に上昇/変化）。`;
+    } else {
+      $('causal2').textContent = `【定電圧 ${state.voltageV.toFixed(2)} V 固定】形状変更で抵抗が変わるため電流も I=V/R で変化します（A=${resA.I.toFixed(1)} A → B=${resB.I.toFixed(1)} A）。抵抗が増えると総発熱 V²/R は減り、Bは A 比 ${dQ >= 0 ? '+' : ''}${dQ.toFixed(1)} W です。`;
+    }
+
+    // Step 3: Heat Dissipation & Temperature Distribution
+    const radTxt = state.cooling.radOn ? '対流・放射・両端伝導' : '対流・両端伝導（放射なし）';
+    if (!isCC && dQ < -0.5 && dT > 0.5) {
+      $('causal3').textContent = `総発熱は B の方が少ないのに、細い中央部に発熱が集中し放熱面積も減るため、${radTxt}と釣り合った結果、最大温度は B が +${dT.toFixed(1)} ℃ 高くなります。`;
+    } else if (Math.abs(dT) < 0.2) {
+      $('causal3').textContent = `発熱と${radTxt}が釣り合い、A・Bの最大温度はほぼ同じ（A=${resA.maxT.toFixed(1)} ℃、B=${resB.maxT.toFixed(1)} ℃）になります。`;
+    } else {
+      $('causal3').textContent = `発熱は${radTxt}で逃げ、端部（${state.cooling.tEnd} ℃固定）ほど冷えます。その結果、最大温度は B が A より ${dT >= 0 ? '+' : ''}${dT.toFixed(1)} ℃（ピーク位置 ${resB.maxTXMm.toFixed(0)} mm）になります。`;
+    }
+  }
+
+  function updateKPIAndBalance(resA, resB) {
+    const isCC = state.powerMode === 'CC';
+    const fmtDiff = (val, digits, unit) => {
+      const abs = Math.abs(val);
+      const cls = abs < 1e-4 ? 'diff-zero' : (val > 0 ? 'diff-pos' : 'diff-neg');
+      const sign = val > 1e-4 ? '+' : '';
+      return `<span class="${cls}">${sign}${val.toFixed(digits)} ${unit}</span>`;
+    };
+
+    const rows = [
+      {
+        label: '全抵抗 R',
+        a: `${resA.Rtotal.toFixed(4)} Ω`,
+        b: `${resB.Rtotal.toFixed(4)} Ω`,
+        d: fmtDiff(resB.Rtotal - resA.Rtotal, 4, 'Ω')
+      },
+      {
+        label: `電流 I ${isCC ? '<span class="badge-fixed">固定</span>' : '<span class="badge-calc">計算</span>'}`,
+        a: `${resA.I.toFixed(2)} A`,
+        b: `${resB.I.toFixed(2)} A`,
+        d: fmtDiff(resB.I - resA.I, 2, 'A')
+      },
+      {
+        label: `電圧 V ${isCC ? '<span class="badge-calc">計算</span>' : '<span class="badge-fixed">固定</span>'}`,
+        a: `${resA.V.toFixed(3)} V`,
+        b: `${resB.V.toFixed(3)} V`,
+        d: fmtDiff(resB.V - resA.V, 3, 'V')
+      },
+      {
+        label: '総発熱 Q (=VI)',
+        a: `${resA.Qtotal.toFixed(1)} W`,
+        b: `${resB.Qtotal.toFixed(1)} W`,
+        d: fmtDiff(resB.Qtotal - resA.Qtotal, 1, 'W')
+      },
+      {
+        label: '最大局所発熱 q\'_max',
+        a: `${resA.maxQ.toFixed(0)} W/m`,
+        b: `${resB.maxQ.toFixed(0)} W/m`,
+        d: fmtDiff(resB.maxQ - resA.maxQ, 0, 'W/m')
+      },
+      {
+        label: '最大温度 T_max（位置）',
+        a: `${resA.maxT.toFixed(1)} ℃ (${resA.maxTXMm.toFixed(0)}mm)`,
+        b: `${resB.maxT.toFixed(1)} ℃ (${resB.maxTXMm.toFixed(0)}mm)`,
+        d: fmtDiff(resB.maxT - resA.maxT, 1, '℃')
+      }
+    ];
+
+    $('kpiTableBody').innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.label}</td>
+        <td class="val-mono">${r.a}</td>
+        <td class="val-mono">${r.b}</td>
+        <td>${r.d}</td>
+      </tr>
+    `).join('');
+
+    $('powerCalcSummary').textContent = isCC
+      ? `計算結果（電圧）：A = ${resA.V.toFixed(2)} V ／ B = ${resB.V.toFixed(2)} V`
+      : `計算結果（電流）：A = ${resA.I.toFixed(1)} A ／ B = ${resB.I.toFixed(1)} A`;
+
+    const renderBal = (res, errId, barId, itemsId) => {
+      const b = res.balance;
+      $(errId).textContent = `収支誤差 ${Math.abs(b.Qerr).toFixed(4)} W`;
+      const denom = Math.max(1e-6, Math.abs(b.QcondTotal) + Math.abs(b.Qconv) + Math.abs(b.Qrad));
+      const pCond = Math.max(0, b.QcondTotal) / denom * 100;
+      const pConv = Math.max(0, b.Qconv) / denom * 100;
+      const pRad  = Math.max(0, b.Qrad) / denom * 100;
+      $(barId).innerHTML = `
+        <div class="b-cond" style="width:${pCond.toFixed(1)}%"></div>
+        <div class="b-conv" style="width:${pConv.toFixed(1)}%"></div>
+        <div class="b-rad" style="width:${pRad.toFixed(1)}%"></div>
+      `;
+      $(itemsId).innerHTML = `
+        <span>発熱:${b.Qgen.toFixed(1)}W</span>
+        <span><span class="swatch b-cond"></span>両端伝導:${b.QcondTotal.toFixed(1)}W</span>
+        <span><span class="swatch b-conv"></span>対流:${b.Qconv.toFixed(1)}W</span>
+        <span><span class="swatch b-rad"></span>放射:${b.Qrad.toFixed(1)}W</span>
+      `;
+    };
+    renderBal(resA, 'balErrA', 'balBarA', 'balItemsA');
+    renderBal(resB, 'balErrB', 'balBarB', 'balItemsB');
+  }
+
+  function computeSharedScale(resA, resB) {
+    if (state.viewMode === 'geom' || !resA || !resB || !resA.converged || !resB.converged) {
+      return { min: 0, max: 1, unit: '' };
+    }
+    if (state.viewMode === 'temp') {
+      const min = Math.min(resA.minT, resB.minT, state.cooling.tAmb, state.cooling.tEnd);
+      const max = Math.max(resA.maxT, resB.maxT, min + 1);
+      return { min, max, unit: '℃' };
+    } else {
+      const min = 0;
+      const max = Math.max(resA.maxQ, resB.maxQ, 1);
+      return { min, max, unit: 'W/m' };
+    }
+  }
+
+  function renderVisualsOnly() {
+    const resA = lastResults.A;
+    const resB = lastResults.B;
+    const scale = computeSharedScale(resA, resB);
+    const normScaleMm = Math.max(state.heaters.A.lengthMm, state.heaters.B.lengthMm);
+    const use3D = state.webglAvailable && state.rendererPref !== '2d';
+
+    vpA.render(state.heaters.A, resA, state.viewMode, scale.min, scale.max, normScaleMm, state.camera, use3D);
+    vpB.render(state.heaters.B, resB, state.viewMode, scale.min, scale.max, normScaleMm, state.camera, use3D);
+    drawAxialChart($('chartTemp'), resA, resB, 'temp', '℃');
+    drawAxialChart($('chartHeat'), resA, resB, 'heat', 'W/m');
+  }
+
+  function recalculateAndRender() {
+    syncControlsFromState();
+
+    const powerVal = state.powerMode === 'CC' ? state.currentA : state.voltageV;
+    const resA = solveHeater1D(state.heaters.A, state.material, state.cooling, state.powerMode, powerVal, state.gridN);
+    const resB = solveHeater1D(state.heaters.B, state.material, state.cooling, state.powerMode, powerVal, state.gridN);
+    lastResults = { A: resA, B: resB };
+
+    $('tagLabelA').textContent = `A：${shapeLabel(state.heaters.A.shape)}`;
+    $('tagLabelB').textContent = `B：${shapeLabel(state.heaters.B.shape)}`;
+
+    if (!resA.converged || !resB.converged) {
+      const msg = !resA.converged ? `ヒーターAの計算が収束しませんでした：${resA.reason}` : `ヒーターBの計算が収束しませんでした：${resB.reason}`;
+      $('errorBanner').textContent = msg;
+      $('errorBanner').classList.remove('hidden');
+      $('statA').innerHTML = '計算未収束';
+      $('statB').innerHTML = '計算未収束';
+      $('kpiTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#dc2626;font-weight:700;">収束しなかったため結果を表示しません</td></tr>';
+      renderVisualsOnly();
+      return;
+    }
+
+    $('errorBanner').classList.add('hidden');
+
+    // Stage header & shared legend
+    const scale = computeSharedScale(resA, resB);
+    if (state.viewMode === 'geom') {
+      $('stageTitleText').textContent = 'ヒーターA / B 形状比較（端子・発熱部）';
+      $('legendLabel').textContent = '形状表示';
+      $('legendMin').textContent = '一定幅';
+      $('legendMax').textContent = 'くびれ / テーパー';
+      $('legendBar').classList.add('geom');
+      $('statA').innerHTML = `L=${state.heaters.A.lengthMm}mm / 幅=${state.heaters.A.endWidthMm}mm`;
+      $('statB').innerHTML = `L=${state.heaters.B.lengthMm}mm / 中央=${state.heaters.B.midWidthMm}mm`;
+    } else if (state.viewMode === 'heat') {
+      $('stageTitleText').textContent = '単位長さあたりの発熱分布 q\'(x) [W/m]';
+      $('legendLabel').textContent = '発熱 [W/m]';
+      $('legendMin').textContent = `${scale.min.toFixed(0)}`;
+      $('legendMax').textContent = `${scale.max.toFixed(0)}`;
+      $('legendBar').classList.remove('geom');
+      $('statA').innerHTML = `総発熱 ${resA.Qtotal.toFixed(0)} W<br><strong>最大 ${resA.maxQ.toFixed(0)} W/m</strong>`;
+      $('statB').innerHTML = `総発熱 ${resB.Qtotal.toFixed(0)} W<br><strong>最大 ${resB.maxQ.toFixed(0)} W/m</strong>`;
+    } else {
+      $('stageTitleText').textContent = '温度分布 T(x) [℃]（A/B同一スケール）';
+      $('legendLabel').textContent = '温度 [℃]';
+      $('legendMin').textContent = `${scale.min.toFixed(0)}℃`;
+      $('legendMax').textContent = `${scale.max.toFixed(0)}℃`;
+      $('legendBar').classList.remove('geom');
+      $('statA').innerHTML = `総発熱 ${resA.Qtotal.toFixed(0)} W<br><strong>MAX ${resA.maxT.toFixed(1)} ℃</strong>`;
+      $('statB').innerHTML = `総発熱 ${resB.Qtotal.toFixed(0)} W<br><strong>MAX ${resB.maxT.toFixed(1)} ℃</strong>`;
+    }
+
+    updateCausalAnnotations(resA, resB);
+    updateKPIAndBalance(resA, resB);
+    renderVisualsOnly();
+  }
+
+  // ============================================================
+  // 7. EVENT LISTENERS
+  // ============================================================
+  function revealDistribution(guess) {
+    state.predicted = true;
+    state.viewMode = 'temp';
+    $('predictCard').classList.add('hidden');
+    if (guess) {
+      const msgs = {
+        center: '<strong>予想どおり！</strong> 定電流では細い中央部ほど抵抗が大きく、単位長さあたりの発熱が集中して一番熱くなります。次は右パネル（または下部パネル）で<strong>「定電圧」</strong>に切り替えて、総発熱と温度がどう変わるかも比べてみてください。',
+        ends: '<strong>意外な結果でしたか？</strong> 同じ電流が直列に流れるため、断面積が小さい<strong>Bの中央部</strong>ほど局所抵抗と発熱が大きくなります。さらに両端は端子に熱が逃げるため、中央部が最も高温になります。',
+        same: '<strong>ここが設計の面白いところです！</strong> 電流が同じでも、細い区間は電気抵抗が高くなるため局所発熱（I²ρ/A）が増えます。上の切替ボタンで「発熱 (W/m)」と「温度 (℃)」の違いも見比べてみてください。'
+      };
+      $('feedbackText').innerHTML = msgs[guess] || '';
+      $('feedbackBar').classList.remove('hidden');
+    }
+    recalculateAndRender();
+  }
+
+  document.querySelectorAll('.predict-btn').forEach(btn => {
+    btn.addEventListener('click', () => revealDistribution(btn.dataset.guess));
+  });
+  $('btnSkipPredict').addEventListener('click', () => revealDistribution(null));
+  $('btnCloseFeedback').addEventListener('click', () => $('feedbackBar').classList.add('hidden'));
+
+  // View mode buttons
+  $('btnViewGeom').addEventListener('click', () => { state.viewMode = 'geom'; recalculateAndRender(); });
+  $('btnViewHeat').addEventListener('click', () => { state.viewMode = 'heat'; $('predictCard').classList.add('hidden'); recalculateAndRender(); });
+  $('btnViewTemp').addEventListener('click', () => { state.viewMode = 'temp'; $('predictCard').classList.add('hidden'); recalculateAndRender(); });
+
+  // Renderer toggle
+  $('btnToggleRenderer').addEventListener('click', () => {
+    if (!state.webglAvailable) return;
+    state.rendererPref = state.rendererPref === '2d' ? 'auto' : '2d';
+    recalculateAndRender();
+  });
+
+  // Reset
+  $('btnReset').addEventListener('click', () => {
+    const keepWebGL = state.webglAvailable;
+    state = createDefaultState();
+    state.webglAvailable = keepWebGL;
+    $('predictCard').classList.remove('hidden');
+    $('feedbackBar').classList.add('hidden');
+    recalculateAndRender();
+  });
+
+  // Hero B Center Width Sliders (Desktop & Mobile)
+  const onHeroMidInput = e => {
+    const v = Number(e.target.value);
+    state.heaters.B.midWidthMm = v;
+    if (state.heaters.B.shape === 'uniform') state.heaters.B.shape = 'neck';
+    if (!state.predicted) {
+      state.predicted = true;
+      state.viewMode = 'temp';
+      $('predictCard').classList.add('hidden');
+    }
+    recalculateAndRender();
+  };
+  $('heroMidSlider').addEventListener('input', onHeroMidInput);
+  $('mobileHeroSlider').addEventListener('input', onHeroMidInput);
+
+  // Power Mode Switch
+  $('btnModeCC').addEventListener('click', () => {
+    if (state.powerMode === 'CC') return;
+    if (lastResults.A && lastResults.A.converged) {
+      state.currentA = Math.max(0, Math.min(250, Math.round(lastResults.A.I / 5) * 5));
+    }
+    state.powerMode = 'CC';
+    recalculateAndRender();
+  });
+  $('btnModeCV').addEventListener('click', () => {
+    if (state.powerMode === 'CV') return;
+    if (lastResults.A && lastResults.A.converged) {
+      state.voltageV = Math.max(0, Math.min(15, Math.round(lastResults.A.V * 10) / 10));
+    }
+    state.powerMode = 'CV';
+    recalculateAndRender();
+  });
+  $('inpCurrent').addEventListener('input', e => { state.currentA = Number(e.target.value); recalculateAndRender(); });
+  $('inpVoltage').addEventListener('input', e => { state.voltageV = Number(e.target.value); recalculateAndRender(); });
+
+  // Edit target A/B & match button
+  $('btnEditA').addEventListener('click', () => { state.editTarget = 'A'; syncControlsFromState(); });
+  $('btnEditB').addEventListener('click', () => { state.editTarget = 'B'; syncControlsFromState(); });
+  $('btnMatchAB').addEventListener('click', () => {
+    state.heaters.B = Object.assign({}, state.heaters.A);
+    recalculateAndRender();
+  });
+
+  // Geometry inputs
+  $('inpShape').addEventListener('change', e => { state.heaters[state.editTarget].shape = e.target.value; recalculateAndRender(); });
+  $('inpLength').addEventListener('input', e => { state.heaters[state.editTarget].lengthMm = Number(e.target.value); recalculateAndRender(); });
+  $('inpThick').addEventListener('input', e => { state.heaters[state.editTarget].thickMm = Number(e.target.value); recalculateAndRender(); });
+  $('inpEndWidth').addEventListener('input', e => { state.heaters[state.editTarget].endWidthMm = Number(e.target.value); recalculateAndRender(); });
+  $('inpMidWidth').addEventListener('input', e => { state.heaters[state.editTarget].midWidthMm = Number(e.target.value); recalculateAndRender(); });
+  $('inpNeckLen').addEventListener('input', e => { state.heaters[state.editTarget].neckLenMm = Number(e.target.value); recalculateAndRender(); });
+
+  // Cooling inputs
+  $('inpTamb').addEventListener('input', e => { state.cooling.tAmb = Number(e.target.value); recalculateAndRender(); });
+  $('inpTend').addEventListener('input', e => { state.cooling.tEnd = Number(e.target.value); recalculateAndRender(); });
+  $('inpHconv').addEventListener('input', e => { state.cooling.hConv = Number(e.target.value); recalculateAndRender(); });
+  $('inpRadOn').addEventListener('change', e => { state.cooling.radOn = e.target.checked; recalculateAndRender(); });
+
+  // Material & Grid inputs
+  $('inpMaterial').addEventListener('change', e => {
+    state.materialPreset = e.target.value;
+    if (state.materialPreset === 'fictionalA') {
+      state.material = {
+        rho_uOhm_m: PRESETS.fictionalA.rho_uOhm_m,
+        k: PRESETS.fictionalA.k,
+        eps: PRESETS.fictionalA.eps
+      };
+    }
+    recalculateAndRender();
+  });
+  $('inpRho').addEventListener('input', e => { state.material.rho_uOhm_m = Number(e.target.value); recalculateAndRender(); });
+  $('inpK').addEventListener('input', e => { state.material.k = Number(e.target.value); recalculateAndRender(); });
+  $('inpEps').addEventListener('input', e => { state.material.eps = Number(e.target.value); recalculateAndRender(); });
+  $('inpGridN').addEventListener('change', e => { state.gridN = Number(e.target.value); recalculateAndRender(); });
+
+  // Mobile A/B tabs & Bottom sheet
+  $('tabMobileA').addEventListener('click', () => { state.mobileTab = 'A'; syncControlsFromState(); renderVisualsOnly(); });
+  $('tabMobileB').addEventListener('click', () => { state.mobileTab = 'B'; syncControlsFromState(); renderVisualsOnly(); });
+  const openSheet = () => { $('controlSheet').classList.add('open'); $('sheetBackdrop').classList.add('open'); };
+  const closeSheet = () => { $('controlSheet').classList.remove('open'); $('sheetBackdrop').classList.remove('open'); };
+  $('btnOpenSheet').addEventListener('click', openSheet);
+  $('btnCloseSheet').addEventListener('click', closeSheet);
+  $('sheetBackdrop').addEventListener('click', closeSheet);
+
+  window.addEventListener('resize', () => renderVisualsOnly());
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => renderVisualsOnly());
+    ro.observe($('vpBoxA'));
+    ro.observe($('vpBoxB'));
+    ro.observe($('chartTemp').parentElement);
+    ro.observe($('chartHeat').parentElement);
+  }
+
+  // Support ?preview=1 for direct temperature-distribution capture (e.g., 16:9 note cover)
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preview') === '1') {
+      document.body.classList.add('preview-mode');
+      state.predicted = true;
+      state.viewMode = 'temp';
+      $('predictCard').classList.add('hidden');
+    }
+  } catch (_) {}
+
+  // Expose solver for automated verification tests if needed
+  window.__HDS3D__ = { solveHeater1D, widthAtMm, getState: () => state, getResults: () => lastResults };
+
+  // Initial calculation & render
+  recalculateAndRender();
+})();
+</script>
+</body>
+</html>
